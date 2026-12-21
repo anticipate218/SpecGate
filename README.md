@@ -1,74 +1,78 @@
-<p align="center">
-  <img src="assets/banner.svg" alt="SpecGate" width="100%">
-</p>
+# SpecGate
 
-<p align="center">
-  <img src="https://img.shields.io/badge/status-under%20review-d97706?style=for-the-badge" alt="Under review">
-  <img src="https://img.shields.io/badge/python-3.9+-0f766e?style=for-the-badge" alt="Python">
-  <img src="https://img.shields.io/badge/license-MIT-1d4ed8?style=for-the-badge" alt="MIT">
-  <img src="https://img.shields.io/badge/modules-5-ea580c?style=for-the-badge" alt="5 modules">
-</p>
+Specification-guided modular inference for training-free open-vocabulary
+remote sensing segmentation.
 
-<p align="center">
-  Specification-guided modular inference for training-free<br>
-  open-vocabulary remote sensing segmentation.
-</p>
+SpecGate keeps a frozen SAM 3 unchanged and decides, before any target image
+is read, which post-hoc operators to apply. The decision uses only the dataset
+specification: ground sampling distance, label semantics, the background
+rule, the decision threshold and the vocabulary size.
 
-**Status: Under review.**
-
-This repository is a small module registry, not a full evaluation dump. SpecGate keeps a frozen backbone unchanged and decides, before any target image is processed, which post-hoc operators should run. The operators can be listed, downloaded, and maintained independently of the scheduler.
+The paper is under review. This repository contains the specification gate
+and the post-hoc operators.
 
 ## Install
 
 ```bash
 git clone https://github.com/anticipate218/SpecGate.git
 cd SpecGate
-pip install -e .
+pip install -e .            # the gate only, no dependencies
+pip install -e ".[torch]"   # also the operators and PAMR
 ```
 
-## Modules
+## Usage
 
-<p>
-  <img src="https://img.shields.io/badge/sep-amber-f4c95d?style=flat-square&labelColor=1b2a24" alt="sep">
-  <img src="https://img.shields.io/badge/bias__correct-teal-14b8a6?style=flat-square&labelColor=12352e" alt="bias_correct">
-  <img src="https://img.shields.io/badge/mse-blue-3b82f6?style=flat-square&labelColor=10243d" alt="mse">
-  <img src="https://img.shields.io/badge/tta-coral-f28444?style=flat-square&labelColor=2a1208" alt="tta">
-  <img src="https://img.shields.io/badge/pamr-violet-c4b5fd?style=flat-square&labelColor=2d1848" alt="pamr">
-</p>
-
-| ID | Role |
-|---|---|
-| `sep` | Synonym evidence pooling (temperature soft-OR) |
-| `bias_correct` | Soft-OR inflation correction |
-| `mse` | Multi-scale evidence views |
-| `tta` | Horizontal-flip aggregation |
-| `pamr` | Affinity-based mask refinement |
-
-```bash
-python -m specgate list
-python -m specgate download sep pamr
-python -m specgate status
-```
-
-`download` fetches a module into `~/.specgate/modules` so it can be updated without replacing the scheduler.
-
-## Select modules from a specification
+Choose the operators for a dataset:
 
 ```python
-from specgate import select_modules
+from specgate import DatasetSpec, select_modules
 
-cfg = select_modules(
-    gsd=0.30,
-    parcel_scale=True,
-    bg_evaluated=False,
-    prob_thd=0.5,
-    max_synonyms=3,
-)
+spec = DatasetSpec(gsd=0.30, parcel_scale=True, bg_scored=False, theta=0.5, k_max=3)
+select_modules(spec)
 # {'sep': True, 'tta': True, 'mse': True, 'pamr': True, 'bias_correct': False}
 ```
 
-The spatial switch uses ground sampling distance and whether the labels are parcel-scale. The score switch uses the background-scoring rule and a bound on soft-OR inflation. No target-domain label enters the decision.
+Apply the post-hoc stage to the evidence maps of SAM 3:
+
+```python
+from specgate.ops import posthoc
+
+# evidence: [Q, H, W] one map per prompt, after flip and scale aggregation
+# class_to_prompts: prompt indices of each class, e.g. [[0], [1, 2], [3]]
+labels = posthoc(evidence, class_to_prompts, select_modules(spec),
+                 theta=0.5, bg_index=0, image=rgb)   # rgb: [3, H, W] in [0, 1]
+```
+
+`specgate.ops` also provides `sep_pool`, `class_scores`, `tta_mean`,
+`mse_max` and `decide`; `specgate.pamr` provides `PAMR` and `paper_pamr()`.
+
+From the command line:
+
+```bash
+python -m specgate gate --gsd 0.3 --parcel --theta 0.5 --k-max 3
+python -m specgate benchmarks    # the decisions for the ten benchmarks of the paper
+```
+
+## Rules
+
+| Operator | Runs when | Constants |
+|---|---|---|
+| Synonym pooling (SEP), flip aggregation (TTA) | always | tau = 0.07 |
+| Multi-scale evidence (MSE), refinement (PAMR) | gsd >= gamma and parcel-scale labels | gamma = 0.2 m |
+| Bias correction | background is scored and tau * ln(k_max) >= kappa * theta | kappa = 0.5 |
+
+## Tests
+
+```bash
+pip install -e ".[test]"
+pytest
+```
+
+## License
+
+MIT. `specgate/pamr.py` is adapted from
+[1-stage-wseg](https://github.com/visinf/1-stage-wseg) (Apache-2.0).
 
 ## Citation
 
-The manuscript is under review. A bibliographic entry will be added after the review process.
+A citation will be added after the review.

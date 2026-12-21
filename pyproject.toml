@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "specgate"
-version = "0.1.0"
+version = "0.2.0"
 description = "Specification-guided modular inference for training-free open-vocabulary remote sensing segmentation"
 readme = "README.md"
 requires-python = ">=3.9"
@@ -12,7 +12,8 @@ license = { text = "MIT" }
 dependencies = []
 
 [project.optional-dependencies]
-modules = ["torch"]
+torch = ["torch>=1.10"]
+test = ["pytest", "torch>=1.10"]
 
 [project.scripts]
 specgate = "specgate.cli:main"

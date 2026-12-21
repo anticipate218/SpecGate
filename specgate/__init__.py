@@ -1,12 +1,20 @@
-"""SpecGate: specification-guided modular inference."""
+"""SpecGate: specification-guided modular inference for training-free
+open-vocabulary remote sensing segmentation.
 
-from specgate.scheduler import select_modules
-from specgate.registry import available_modules, download_modules, module_status
+The gate (`select_modules`) needs only the standard library. The operators in
+`specgate.ops` and `specgate.pamr` need PyTorch.
+"""
 
-__version__ = "0.1.0"
+from specgate.benchmarks import BENCHMARKS
+from specgate.gate import GAMMA, KAPPA, TAU, DatasetSpec, inflation_bound, select_modules
+
+__version__ = "0.2.0"
 __all__ = [
+    "BENCHMARKS",
+    "DatasetSpec",
+    "GAMMA",
+    "KAPPA",
+    "TAU",
+    "inflation_bound",
     "select_modules",
-    "available_modules",
-    "download_modules",
-    "module_status",
 ]
