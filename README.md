@@ -8,8 +8,15 @@ is read, which post-hoc operators to apply. The decision uses only the dataset
 specification: ground sampling distance, label semantics, the background
 rule, the decision threshold and the vocabulary size.
 
-The paper is under review. This repository contains the specification gate
-and the post-hoc operators.
+The paper is under review. This repository contains the model.
+
+| File | Contents |
+|---|---|
+| `specgate/segmentor.py` | the network: frozen SAM 3 and Algorithm 1 of the paper |
+| `specgate/fast_grounding.py` | batched grounding with cached text embeddings |
+| `specgate/gate.py` | the specification gate |
+| `specgate/ops.py`, `specgate/pamr.py` | synonym pooling, bias correction, aggregation, PAMR |
+| `specgate/benchmarks.py` | specifications of the ten benchmarks |
 
 ## Install
 
@@ -20,9 +27,30 @@ pip install -e .            # the gate only, no dependencies
 pip install -e ".[torch]"   # also the operators and PAMR
 ```
 
-## Usage
+## Run on SAM 3
 
-Choose the operators for a dataset:
+The segmentor builds on
+[SegEarth-OV-3](https://github.com/earth-insights/SegEarth-OV-3) (tested at
+commit `87e5cc1`).
+
+1. Set up SegEarth-OV-3 and your datasets as its README describes, with the
+   SAM 3 weights at `weights/sam3/sam3.pt`.
+2. Install SpecGate into the same environment: `pip install -e path/to/SpecGate`.
+3. Add a config such as `configs/specgate_loveda.py` in SegEarth-OV-3:
+
+   ```python
+   _base_ = './cfg_loveda.py'
+   custom_imports = dict(imports=['specgate.segmentor'])
+   model = dict(type='SpecGateSegmentor', gsd=0.3, parcel_scale=True, bg_scored=True)
+   ```
+
+4. From the SegEarth-OV-3 folder, run `python eval.py configs/specgate_loveda.py`.
+
+`gsd` is in metres, `parcel_scale` says whether the labels are land-cover
+parcels, and `bg_scored` whether background counts in the metric. The model
+derives the operator switches from these, the threshold and the vocabulary.
+
+## Gate and operators alone
 
 ```python
 from specgate import DatasetSpec, select_modules
@@ -32,8 +60,6 @@ select_modules(spec)
 # {'sep': True, 'tta': True, 'mse': True, 'pamr': True, 'bias_correct': False}
 ```
 
-Apply the post-hoc stage to the evidence maps of SAM 3:
-
 ```python
 from specgate.ops import posthoc
 
@@ -42,11 +68,6 @@ from specgate.ops import posthoc
 labels = posthoc(evidence, class_to_prompts, select_modules(spec),
                  theta=0.5, bg_index=0, image=rgb)   # rgb: [3, H, W] in [0, 1]
 ```
-
-`specgate.ops` also provides `sep_pool`, `class_scores`, `tta_mean`,
-`mse_max` and `decide`; `specgate.pamr` provides `PAMR` and `paper_pamr()`.
-
-From the command line:
 
 ```bash
 python -m specgate gate --gsd 0.3 --parcel --theta 0.5 --k-max 3
@@ -71,7 +92,9 @@ pytest
 ## License
 
 MIT. `specgate/pamr.py` is adapted from
-[1-stage-wseg](https://github.com/visinf/1-stage-wseg) (Apache-2.0).
+[1-stage-wseg](https://github.com/visinf/1-stage-wseg) (Apache-2.0), and the
+post-processing in `specgate/fast_grounding.py` follows SAM 3 (SAM License).
+SAM 3 and SegEarth-OV-3 are not included.
 
 ## Citation
 
