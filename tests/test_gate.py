@@ -2,7 +2,7 @@ from specgate import BENCHMARKS, DatasetSpec, inflation_bound, select_modules
 
 # (pi_ref, pi_bc) of Table II in the paper
 TABLE_II = {
-    "LoveDA": (1, 0), "OpenEarthMap": (1, 0), "DeepGlobe": (1, 0), "FloodNet": (0, 1),
+    "LoveDA": (1, 0), "OpenEarthMap": (1, 1), "DeepGlobe": (1, 0), "FloodNet": (0, 1),
     "LandCover.ai": (0, 1), "Mass. Buildings": (0, 1), "Mass. Roads": (0, 1),
     "Potsdam": (0, 0), "Vaihingen": (0, 0), "Landslide": (0, 0),
 }

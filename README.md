@@ -8,7 +8,9 @@ is read, which post-hoc operators to apply. The decision uses only the dataset
 specification: ground sampling distance, label semantics, the background
 rule, the decision threshold and the vocabulary size.
 
-The paper is under review. This repository contains the model.
+The paper is under review. This repository contains the model. The complete
+code, including the inference and evaluation code and the configurations of the
+ten benchmarks, will be released here.
 
 | File | Contents |
 |---|---|
